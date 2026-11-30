@@ -1,0 +1,15 @@
+TestMu AI Tunnel "{{ include "lambdatest-tunnel.tunnelName" . }}" is starting.
+
+1. Check that it connected:
+
+   kubectl logs -n {{ .Release.Namespace }} deploy/{{ include "lambdatest-tunnel.fullname" . }} -f
+
+   A pod that keeps restarting usually means a wrong username or access key.
+
+2. In your tests, set these capabilities so traffic goes through this tunnel:
+
+   tunnel: true
+   tunnelName: "{{ include "lambdatest-tunnel.tunnelName" . }}"
+
+3. The tunnel reaches apps the way any pod in namespace "{{ .Release.Namespace }}"
+   would, for example http://my-service.{{ .Release.Namespace }}.svc.cluster.local:8080

@@ -100,6 +100,17 @@ docker run -it lambdatest/tunnel:latest --user johndoe --key XXXXXXX  --proxy-ho
 docker run -it lambdatest/tunnel:latest --user johndoe --key XXXXXXX  --proxy-host proxy-service  --proxy-port 8082 --proxy-user foo --proxy-pass bar
 ```
 
+### Kubernetes (Helm)
+
+To run the tunnel inside a Kubernetes cluster, use the Helm chart (Helm 3.8+):
+
+```bash
+kubectl create secret generic lt-credentials --from-literal=LT_USERNAME="$LT_USERNAME" --from-literal=LT_ACCESS_KEY="$LT_ACCESS_KEY"
+helm install my-tunnel oci://ghcr.io/lambdatest/charts/lambdatest-tunnel --set credentials.existingSecret=lt-credentials
+```
+
+See the [chart README](./charts/lambdatest-tunnel/README.md) for all settings.
+
 ### Run tests
 
 After the tunnel is running, configure your test scripts to use the tunnel and execute your tests.

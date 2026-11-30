@@ -1,0 +1,17 @@
+{{- if .Values.service.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "lambdatest-tunnel.fullname" . }}
+  labels:
+    {{- include "lambdatest-tunnel.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "lambdatest-tunnel.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: info-api
+      port: {{ .Values.service.port }}
+      targetPort: info-api
+      protocol: TCP
+{{- end }}

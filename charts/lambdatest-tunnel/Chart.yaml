@@ -1,0 +1,40 @@
+apiVersion: v2
+name: lambdatest-tunnel
+description: TestMu AI (formerly LambdaTest) Tunnel. Lets tests on the TestMu AI cloud reach apps running inside your Kubernetes cluster or private network.
+type: application
+version: 0.1.0
+appVersion: "3.2.37"
+kubeVersion: ">=1.23.0-0"
+home: https://www.testmuai.com/support/docs/testmu-tunnel/
+icon: https://www.testmuai.com/favicon.png
+sources:
+  - https://github.com/LambdaTest/docker-tunnel
+keywords:
+  - testmu-ai
+  - lambdatest
+  - tunnel
+  - testing
+  - selenium
+  - e2e
+maintainers:
+  - name: TestMu AI
+    email: support@testmuai.com
+    url: https://www.testmuai.com
+annotations:
+  artifacthub.io/category: testing
+  artifacthub.io/license: MIT
+  artifacthub.io/links: |
+    - name: Tunnel documentation
+      url: https://www.testmuai.com/support/docs/testmu-tunnel/
+    - name: Tunnel flags
+      url: https://www.testmuai.com/support/docs/lambda-tunnel-modifiers/
+    - name: Support
+      url: https://www.testmuai.com/support/
+  artifacthub.io/images: |
+    - name: tunnel
+      image: ghcr.io/lambdatest/tunnel:latest
+      platforms:
+        - linux/amd64
+        - linux/arm64
+  artifacthub.io/containsSecurityUpdates: "false"
+  artifacthub.io/prerelease: "false"

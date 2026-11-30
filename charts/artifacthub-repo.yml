@@ -1,0 +1,10 @@
+# Artifact Hub repository metadata for oci://ghcr.io/lambdatest/charts/lambdatest-tunnel
+# https://github.com/artifacthub/hub/blob/master/docs/metadata/artifacthub-repo.yml
+#
+# The "Publish Helm chart" workflow pushes this file to the registry as the
+# special "artifacthub.io" tag, once repositoryID is filled in.
+#
+# repositoryID: copy the ID shown on the repository's card in the Artifact Hub
+# control panel (Repositories tab) after adding the repository there. Artifact
+# Hub then marks the repository as a Verified publisher.
+repositoryID:

@@ -1,0 +1,158 @@
+{{- if and (gt (int .Values.replicaCount) 1) (not .Values.tunnel.loadBalanced) }}
+{{- fail "replicaCount > 1 needs tunnel.loadBalanced=true, so the replicas share one tunnel name." }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "lambdatest-tunnel.fullname" . }}
+  labels:
+    {{- include "lambdatest-tunnel.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "lambdatest-tunnel.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        {{- if not .Values.credentials.existingSecret }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "lambdatest-tunnel.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: tunnel
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          workingDir: /tmp
+          args:
+            - --user
+            - $(LT_USERNAME)
+            - --key
+            - $(LT_ACCESS_KEY)
+            - --tunnelName
+            - {{ include "lambdatest-tunnel.tunnelName" . | quote }}
+            - --infoAPIPort
+            - {{ .Values.infoAPI.port | quote }}
+            - --log-level
+            - {{ .Values.tunnel.logLevel | quote }}
+            {{- if .Values.tunnel.shared }}
+            - --shared-tunnel
+            {{- end }}
+            {{- if .Values.tunnel.loadBalanced }}
+            - --load-balanced
+            {{- end }}
+            {{- with .Values.tunnel.allowHosts }}
+            - --allowHosts
+            - {{ . | quote }}
+            {{- end }}
+            {{- with .Values.tunnel.bypassHosts }}
+            - --bypassHosts
+            - {{ . | quote }}
+            {{- end }}
+            {{- with .Values.tunnel.proxy }}
+            {{- if .host }}
+            - --proxy-host
+            - {{ .host | quote }}
+            {{- end }}
+            {{- if .port }}
+            - --proxy-port
+            - {{ .port | quote }}
+            {{- end }}
+            {{- if .type }}
+            - --proxy-type
+            - {{ .type | quote }}
+            {{- end }}
+            {{- if .existingSecret }}
+            - --proxy-user
+            - $(PROXY_USER)
+            - --proxy-pass
+            - $(PROXY_PASS)
+            {{- end }}
+            {{- end }}
+            {{- range .Values.tunnel.extraArgs }}
+            - {{ . | quote }}
+            {{- end }}
+          env:
+            - name: HOME
+              value: /tmp
+            - name: LT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "lambdatest-tunnel.secretName" . }}
+                  key: {{ .Values.credentials.usernameKey }}
+            - name: LT_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "lambdatest-tunnel.secretName" . }}
+                  key: {{ .Values.credentials.accessKeyKey }}
+            {{- with .Values.tunnel.proxy }}
+            {{- if .existingSecret }}
+            - name: PROXY_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .existingSecret }}
+                  key: {{ .userKey }}
+            - name: PROXY_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .existingSecret }}
+                  key: {{ .passwordKey }}
+            {{- end }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: info-api
+              containerPort: {{ .Values.infoAPI.port }}
+              protocol: TCP
+          {{- if .Values.livenessProbe.enabled }}
+          livenessProbe:
+            httpGet:
+              path: /api/v1.0/info
+              port: info-api
+            {{- toYaml (omit .Values.livenessProbe "enabled") | nindent 12 }}
+          {{- end }}
+          {{- if .Values.readinessProbe.enabled }}
+          readinessProbe:
+            httpGet:
+              path: /api/v1.0/info
+              port: info-api
+            {{- toYaml (omit .Values.readinessProbe "enabled") | nindent 12 }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,0 +1,61 @@
+name: Publish Helm chart
+
+# Publishes charts/lambdatest-tunnel to ghcr.io/lambdatest/charts/lambdatest-tunnel
+# (OCI) when a new chart version is merged, and pushes the Artifact Hub
+# repository metadata (charts/artifacthub-repo.yml) next to it.
+on:
+  push:
+    branches: [master]
+    paths: ['charts/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  CHART_DIR: charts/lambdatest-tunnel
+  REGISTRY: ghcr.io/lambdatest/charts
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: azure/setup-helm@v4
+
+      - uses: oras-project/setup-oras@v1
+
+      - name: Lint
+        run: helm lint "$CHART_DIR" --strict --set credentials.existingSecret=lint
+
+      - name: Log in to ghcr.io
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
+          echo "$TOKEN" | oras login ghcr.io --username "${{ github.actor }}" --password-stdin
+
+      - name: Package and push the chart
+        run: |
+          name="$(helm show chart "$CHART_DIR" | awk '/^name:/ {print $2}')"
+          version="$(helm show chart "$CHART_DIR" | awk '/^version:/ {print $2}')"
+          if helm show chart "oci://$REGISTRY/$name" --version "$version" >/dev/null 2>&1; then
+            echo "$name $version is already published; bump version in Chart.yaml to release a new one."
+            exit 0
+          fi
+          helm package "$CHART_DIR" --destination dist
+          helm push "dist/$name-$version.tgz" "oci://$REGISTRY"
+
+      - name: Push Artifact Hub metadata
+        run: |
+          if ! grep -qE '^repositoryID: *[0-9a-f-]{36}' charts/artifacthub-repo.yml; then
+            echo "No repositoryID in charts/artifacthub-repo.yml yet; skipping."
+            exit 0
+          fi
+          name="$(helm show chart "$CHART_DIR" | awk '/^name:/ {print $2}')"
+          cd charts
+          oras push "${REGISTRY}/${name}:artifacthub.io" \
+            --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
+            artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml

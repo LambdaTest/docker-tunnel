@@ -1,0 +1,108 @@
+# Default values for lambdatest-tunnel.
+
+image:
+  # Also published on Docker Hub as docker.io/lambdatest/tunnel.
+  repository: ghcr.io/lambdatest/tunnel
+  # The image is only published as "latest" and "alpine".
+  tag: latest
+  # "Always", because the tag is updated in place with each tunnel release.
+  pullPolicy: Always
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# TestMu AI username and access key.
+credentials:
+  # Name of an existing Secret with the keys below. When set, the chart
+  # doesn't create a Secret and `username` / `accessKey` are ignored.
+  existingSecret: ""
+  usernameKey: LT_USERNAME
+  accessKeyKey: LT_ACCESS_KEY
+  # Used only when existingSecret is empty. Prefer existingSecret, or pass
+  # these with --set so they don't end up in a values file.
+  username: ""
+  accessKey: ""
+
+tunnel:
+  # Tunnel name shown in the TestMu AI dashboard; use it in your test
+  # capabilities. Defaults to the Helm release name.
+  name: ""
+  # Share the tunnel with your whole team.
+  shared: false
+  # Run several replicas under one tunnel name. Required when replicaCount > 1.
+  loadBalanced: false
+  # Comma-separated hosts to route through the tunnel; everything else goes
+  # over the internet. Empty routes everything through the tunnel.
+  allowHosts: ""
+  # Comma-separated hosts that skip the tunnel.
+  bypassHosts: ""
+  # info, warn, debug, error or fatal.
+  logLevel: info
+  # Corporate proxy for the tunnel's own outbound connection.
+  proxy:
+    host: ""
+    port: ""
+    type: ""  # http or socks5
+    # Name of an existing Secret with the proxy username and password.
+    existingSecret: ""
+    userKey: PROXY_USER
+    passwordKey: PROXY_PASS
+  # Any other tunnel flags, one per item, for example:
+  # extraArgs: ["--mitm", "--dns", "10.0.0.10"]
+  # Full list: https://www.testmuai.com/support/docs/lambda-tunnel-modifiers/
+  extraArgs: []
+
+# The tunnel's info API, used for the health checks. Only reachable inside the
+# pod unless service.enabled is true. Its stop endpoint can shut the tunnel
+# down, so expose it only to trusted callers.
+infoAPI:
+  port: 8000
+
+service:
+  enabled: false
+  type: ClusterIP
+  port: 8000
+
+replicaCount: 1
+
+livenessProbe:
+  enabled: true
+  initialDelaySeconds: 20
+  periodSeconds: 20
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  enabled: true
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+extraEnv: []
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
